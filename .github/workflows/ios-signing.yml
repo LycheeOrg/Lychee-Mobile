@@ -1,0 +1,46 @@
+name: iOS signing
+
+# Creates the App Store distribution certificate and provisioning profile with
+# `fastlane match` (write mode) and pushes them, encrypted, to the private
+# certificates repository (MATCH_GIT_URL). This is the step that otherwise
+# needs a Mac. Run it by hand once after the Apple setup in
+# docs/specs/5-operations/runbook-releases.md, and again when the certificate
+# expires. It writes to the Apple Developer account and to the certificates
+# repository, so it never runs on its own and uses the protected `production`
+# environment (owner approval).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-signing
+  cancel-in-progress: false
+
+jobs:
+  match:
+    name: App Store certificate and profile
+    runs-on: macos-latest
+    environment: production
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18 # v1.343.0
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+
+      - name: fastlane ios signing
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+        run: bundle exec fastlane ios signing

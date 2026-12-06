@@ -22,17 +22,32 @@ Until the secrets below exist, each release job prints a notice and skips, so th
 3. Commit `Gemfile.lock` after the first `bundle install` (Ruby ≥ 3.2) so CI resolves the same fastlane version.
 
 ### Apple (iOS)
-1. Apple Developer Program membership; note the **Team ID** → secret `APPLE_TEAM_ID`.
-2. App Store Connect → Apps → New App with bundle ID `dev.lycheeorg.lychee` (ADR-0005; register the identifier first under Certificates, Identifiers & Profiles).
-3. App Store Connect → Users and Access → Integrations → App Store Connect API → new key with the **App Manager** role:
+
+No Mac is needed at any step. The developer account, App Store Connect and the API key are web pages. The one step that used to need a Mac, creating the signing certificate, runs on a GitHub macOS runner (`.github/workflows/ios-signing.yml`). `gh secret set <NAME> -R LycheeOrg/Lychee-Mobile` reads a secret from stdin, so values stay out of shell history and the clipboard.
+
+1. **Apple Account** with two-factor authentication ([account.apple.com](https://account.apple.com)). A trusted phone number that receives SMS codes is enough; no Apple device is required.
+2. **Apple Developer Program** ([developer.apple.com/programs/enroll](https://developer.apple.com/programs/enroll/), in any browser, or the Apple Developer app on an iPhone or iPad): 99 USD a year.
+   - *Organization*: needs a legal entity and its D-U-N-S number (free, can take a couple of weeks). The App Store shows the organization as the seller.
+   - *Individual*: the App Store shows the member's legal name as the seller.
+   - Account → Membership details → **Team ID** → secret `APPLE_TEAM_ID`.
+3. Certificates, Identifiers & Profiles → Identifiers → + → App IDs → App: explicit bundle ID `dev.lycheeorg.lychee` (ADR-0005), no extra capabilities.
+4. App Store Connect → Apps → + → New App: iOS, bundle ID `dev.lycheeorg.lychee`, any SKU. The App Store name must be unique across the store; if "Lychee" is taken, use a longer one (e.g. "Lychee Photo Gallery"). The home-screen name stays "Lychee" (`CFBundleDisplayName`).
+5. App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → generate a key (the Account Holder requests API access the first time). The `.p8` file downloads only once; keep it outside the repository.
+   - Role **Admin**: step 7 creates a certificate, which App Manager keys cannot do. Uploads only need **App Manager**, so once step 7 has run you can switch the three secrets below to an App Manager key and revoke the Admin one.
    - `ASC_KEY_ID` (Key ID), `ASC_ISSUER_ID` (Issuer ID)
-   - `ASC_KEY_P8_BASE64`: `base64 -i AuthKey_XXXX.p8 | pbcopy`
-4. Signing with fastlane match:
-   - Create a **private** repository for certificates, e.g. `LycheeOrg/Lychee-Mobile-certs`; `MATCH_GIT_URL` = its HTTPS URL.
-   - `MATCH_GIT_BASIC_AUTHORIZATION`: `printf '<github-username>:<fine-grained PAT with contents read/write on that repo>' | base64`
-   - `MATCH_PASSWORD`: a new passphrase that encrypts the certificates.
-   - Once, on a Mac with Ruby ≥ 3.2: `bundle install && MATCH_GIT_URL=… bundle exec fastlane match appstore` (creates the distribution certificate and profile and pushes them, encrypted). This is a write operation: owner only.
-5. TestFlight → Internal Testing: create a group and add testers.
+   - `ASC_KEY_P8_BASE64`: `base64 < AuthKey_XXXX.p8 | tr -d '\n' | gh secret set ASC_KEY_P8_BASE64 -R LycheeOrg/Lychee-Mobile`
+6. Certificates repository for fastlane match:
+   - Create an empty **private** repository, e.g. `LycheeOrg/Lychee-Mobile-certs`; `MATCH_GIT_URL` = its HTTPS URL.
+   - A fine-grained PAT owned by LycheeOrg (the organization must allow fine-grained tokens), for that repository only, with Contents read and write. `MATCH_GIT_BASIC_AUTHORIZATION`:
+     ```sh
+     printf 'PAT: '; read -rs PAT; echo
+     printf '%s:%s' '<github-username>' "$PAT" | base64 | tr -d '\n' | gh secret set MATCH_GIT_BASIC_AUTHORIZATION -R LycheeOrg/Lychee-Mobile
+     unset PAT
+     ```
+   - `MATCH_PASSWORD`: a new passphrase that encrypts the certificates (e.g. `openssl rand -base64 32`). Keep a copy in the owner's password manager: without it the certificates repository cannot be decrypted.
+7. **Create the certificate and profile:** Actions → iOS signing → Run workflow, then approve the `production` environment. fastlane match, in write mode, creates the Apple Distribution certificate and the `match AppStore dev.lycheeorg.lychee` profile in the developer account and pushes both, encrypted, to the certificates repository. This is a write operation: owner only. Run it again when the certificate expires (after one year).
+8. Actions → Release → Run workflow (or a push to `main`): the iOS job now uploads to TestFlight. App Store Connect takes a few minutes to process each build.
+9. TestFlight → Internal Testing: create a group and add testers (App Store Connect users, up to 100). They install the app with the TestFlight app on an iPhone or iPad. External testers (anyone, by email or public link) need a one-off Beta App Review.
 
 ### Google (Android)
 1. Google Play Console developer account; create the app with package `dev.lycheeorg.lychee` (ADR-0005).
@@ -86,3 +101,5 @@ Before the first production release that includes Feature 009: Play Console → 
 - **"skipping" notice:** a required secret is empty (see the `CONFIGURED` expressions in `release.yml`).
 - **Build number already used:** both stores reject reused numbers. A re-run of a failed run keeps its run number and is rejected again once that number was uploaded; start a new run instead (push to `main` or Run workflow).
 - **match fails to decrypt:** `MATCH_PASSWORD` differs from the one used to create the certificates.
+- **iOS signing fails with a permission error:** the App Store Connect API key is not Admin (Apple step 5).
+- **iOS upload refused because of an agreement:** the Account Holder accepts the updated Apple Developer Program License Agreement in the developer account or App Store Connect → Business.
