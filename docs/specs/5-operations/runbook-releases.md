@@ -49,6 +49,18 @@ No Mac is needed at any step. The developer account, App Store Connect and the A
 8. Actions → Release → Run workflow (or a push to `main`): the iOS job now uploads to TestFlight. App Store Connect takes a few minutes to process each build.
 9. TestFlight → Internal Testing: create a group and add testers (App Store Connect users, up to 100). They install the app with the TestFlight app on an iPhone or iPad. External testers (anyone, by email or public link) need a one-off Beta App Review.
 
+### First App Store submission (iOS)
+
+The production lane uploads the build and submits it for review, but sends no metadata or screenshots (`skip_metadata`, `skip_screenshots`). Before the first production release, fill in the app's page in App Store Connect:
+
+- **App Information:** subtitle, category (Photo & Video), content rights, age rating questionnaire.
+- **Privacy Policy URL** (required for every app) and **Support URL**.
+- **App Privacy:** "Data Not Collected". Photos, credentials and location go only to the user's own Lychee server, never to LycheeOrg; this matches `ios/App/App/PrivacyInfo.xcprivacy`.
+- **Screenshots:** iPhone 6.9" (1320 × 2868 or 1290 × 2796). The app also runs on iPad (`TARGETED_DEVICE_FAMILY = 1,2`), so iPad 13" (2064 × 2752 or 2048 × 2732) is required too. Without a Mac, take them on a TestFlight install on a large iPhone and iPad, or from the iOS simulator on a macOS runner.
+- **App Review Information:** the URL of a Lychee server reachable from the internet, a demo account (username and password), and a note that the app is a client for self-hosted Lychee servers. App Review rejects an app it cannot sign in to.
+- **Pricing and Availability:** free. Distribution in the EU also needs the Digital Services Act trader status, declared under App Store Connect → Business.
+- **Export compliance** is already answered by `ITSAppUsesNonExemptEncryption = false` in `Info.plist` (HTTPS and the Keychain through iOS only).
+
 ### Google (Android)
 1. Google Play Console developer account; create the app with package `dev.lycheeorg.lychee` (ADR-0005).
 2. Upload keystore (keep a backup outside the repository):
@@ -103,3 +115,5 @@ Before the first production release that includes Feature 009: Play Console → 
 - **match fails to decrypt:** `MATCH_PASSWORD` differs from the one used to create the certificates.
 - **iOS signing fails with a permission error:** the App Store Connect API key is not Admin (Apple step 5).
 - **iOS upload refused because of an agreement:** the Account Holder accepts the updated Apple Developer Program License Agreement in the developer account or App Store Connect → Business.
+- **ITMS-91053 "Missing API declaration"** (email after an upload): a library calls another "required reason" API. Add the category and reason named in the email to `ios/App/App/PrivacyInfo.xcprivacy`.
+- **ITMS-90683 "Missing purpose string"**: add the `NS…UsageDescription` named in the email to `ios/App/App/Info.plist`.
