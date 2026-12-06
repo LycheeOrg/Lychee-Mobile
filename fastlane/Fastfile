@@ -4,6 +4,8 @@
 # Release lanes (ADR-0002), run by .github/workflows/release.yml:
 #   alpha       TestFlight / Google Play internal testing (every push to main)
 #   production  App Store review / Google Play production draft (GitHub release)
+# and, run by .github/workflows/ios-signing.yml (owner only, manual):
+#   ios signing App Store certificate and profile into the match repository
 #
 # The web app must be built and synced first: `npx vp build && npx cap sync`.
 # Versions come from the environment: VERSION_NAME (e.g. 1.2.0) and
@@ -57,14 +59,28 @@ platform :android do
 end
 
 platform :ios do
-  private_lane :signed_ipa do
-    setup_ci
-    api_key = app_store_connect_api_key(
+  private_lane :asc_api_key do
+    app_store_connect_api_key(
       key_id: ENV.fetch("ASC_KEY_ID"),
       issuer_id: ENV.fetch("ASC_ISSUER_ID"),
       key_content: ENV.fetch("ASC_KEY_P8_BASE64"),
       is_key_content_base64: true,
     )
+  end
+
+  # Write mode: creates the distribution certificate and App Store profile in
+  # the Apple Developer account when missing and pushes them, encrypted with
+  # MATCH_PASSWORD, to MATCH_GIT_URL. Replaces running match on a Mac.
+  # setup_ci sets MATCH_READONLY; the explicit readonly: false takes precedence.
+  desc "Create the App Store certificate and profile in the match repository"
+  lane :signing do
+    setup_ci
+    match(type: "appstore", readonly: false, api_key: asc_api_key)
+  end
+
+  private_lane :signed_ipa do
+    setup_ci
+    api_key = asc_api_key
     match(type: "appstore", readonly: true, api_key: api_key)
     update_code_signing_settings(
       path: "ios/App/App.xcodeproj",
