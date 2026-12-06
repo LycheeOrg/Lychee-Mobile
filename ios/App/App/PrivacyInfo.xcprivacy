@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  SPDX-License-Identifier: MIT
+  Copyright (c) 2026 Lychee-Mobile contributors.
+
+  App privacy manifest, required by App Store Connect for apps that call
+  "required reason" APIs. Capacitor core ships its own manifest; the plugins
+  below ship none, so their use is declared here (runbook-releases.md):
+  - UserDefaults, CA92.1: @capacitor/preferences stores the app's own settings.
+  - File timestamps, C617.1: @capacitor/filesystem (ion-ios-filesystem) stats
+    files in the app container; 3B52.1: @capawesome/capacitor-file-picker reads
+    the modification date of files the user picked.
+  Nothing is collected or tracked: photos and credentials go only to the
+  user's own Lychee server.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+				<string>3B52.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -72,6 +72,14 @@
 	<string>Lychee adds your location to photos you take, as the Camera app does.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Lychee saves the photos you download to your library.</string>
+	<!-- Required at upload because @capacitor-community/media links PhotoKit's
+	     read APIs; the app itself only asks for add-only access (ADR-007-01). -->
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Lychee saves the photos you download to your library. It does not read your library.</string>
+	<!-- HTTPS and the Keychain through iOS only: exempt from export compliance,
+	     so TestFlight builds don't wait for the encryption questionnaire. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<!-- ADR-001-02: plain http only for local-network Lychee servers. -->
