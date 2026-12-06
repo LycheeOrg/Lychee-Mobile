@@ -115,5 +115,8 @@ Before the first production release that includes Feature 009: Play Console → 
 - **match fails to decrypt:** `MATCH_PASSWORD` differs from the one used to create the certificates.
 - **iOS signing fails with a permission error:** the App Store Connect API key is not Admin (Apple step 5).
 - **iOS upload refused because of an agreement:** the Account Holder accepts the updated Apple Developer Program License Agreement in the developer account or App Store Connect → Business.
+<<<<<<< HEAD
 - **ITMS-91053 "Missing API declaration"** (email after an upload): a library calls another "required reason" API. Add the category and reason named in the email to `ios/App/App/PrivacyInfo.xcprivacy`.
 - **ITMS-90683 "Missing purpose string"**: add the `NS…UsageDescription` named in the email to `ios/App/App/Info.plist`.
+=======
+>>>>>>> main
